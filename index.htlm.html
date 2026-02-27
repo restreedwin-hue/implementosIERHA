@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>S.O.S Deporte - Memoria Guardada</title>
+    <style>
+        /* (Mantenemos los estilos anteriores para que sea visual) */
+        body { font-family: 'Comic Sans MS', sans-serif; background-color: #f0f4f8; text-align: center; padding: 20px; }
+        .contenedor-inventario { display: flex; flex-wrap: wrap; justify-content: center; gap: 15px; margin-bottom: 40px; }
+        .tarjeta { background: white; border-radius: 15px; padding: 15px; width: 160px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .icono { font-size: 50px; }
+        #seccion-registro { background: #fff3cd; max-width: 350px; margin: 20px auto; padding: 20px; border-radius: 20px; border: 2px solid #f39c12; display: none; }
+        #panel-profesor { background: #d1ecf1; padding: 20px; border-radius: 15px; margin-top: 30px; }
+        table { width: 100%; background: white; margin-top: 10px; border-collapse: collapse; }
+        th, td { padding: 10px; border: 1px solid #ddd; }
+        th { background: #0c5460; color: white; }
+        .disponible { color: green; font-weight: bold; }
+        .prestado { color: red; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <h1>🏆 Inventario Deportivo Permanente 🏀</h1>
+
+    <div id="seccion-registro">
+        <h3 id="info-item"></h3>
+        <input type="text" id="nombre-alumno" placeholder="Tu nombre" style="width:80%; padding:10px;">
+        <select id="grado-alumno" style="width:85%; padding:10px; margin-top:10px;">
+            <option value="">-- Grado --</option>
+            <option value="1°">Primero</option>
+            <option value="2°">Segundo</option>
+            <option value="11°">Once</option>
+        </select>
+        <br><br>
+        <button onclick="finalizarPrestamo()" style="background:green; color:white; border:none; padding:10px;">Confirmar</button>
+        <button onclick="cancelar()">Cancelar</button>
+    </div>
+
+    <div class="contenedor-inventario" id="lista-inventario"></div>
+
+    <div id="panel-profesor">
+        <h2>👨‍🏫 Panel del Profesor</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Alumno</th>
+                    <th>Grado</th>
+                    <th>Equipo</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody id="tabla-prestamos"></tbody>
+        </table>
+    </div>
+
+    <script>
+        // 1. Intentar cargar datos guardados o usar los de por defecto
+        let inventario = JSON.parse(localStorage.getItem('inventario')) || [
+            { id: 1, nombre: "Balón Fútbol", icono: "⚽", disponible: true },
+            { id: 2, nombre: "Balón Basket", icono: "🏀", disponible: true },
+            { id: 3, nombre: "Pelota Tenis", icono: "🎾", disponible: true },
+            { id: 4, nombre: "Cuerda Saltar", icono: "🪢", disponible: true }
+        ];
+
+        let prestamosActivos = JSON.parse(localStorage.getItem('prestamosActivos')) || [];
+        let idSeleccionado = null;
+
+        // 2. Función para guardar en LocalStorage
+        function guardarDatos() {
+            localStorage.setItem('inventario', JSON.stringify(inventario));
+            localStorage.setItem('prestamosActivos', JSON.stringify(prestamosActivos));
+        }
+
+        function renderizarTodo() {
+            // Inventario Niños
+            const lista = document.getElementById('lista-inventario');
+            lista.innerHTML = '';
+            inventario.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'tarjeta';
+                card.innerHTML = `
+                    <div class="icono">${item.icono}</div>
+                    <strong>${item.nombre}</strong>
+                    <p class="${item.disponible ? 'disponible' : 'prestado'}">
+                        ${item.disponible ? 'Disponible' : 'Prestado'}
+                    </p>
+                    <button onclick="abrirRegistro(${item.id})" ${!item.disponible ? 'disabled' : ''}>Pedir</button>
+                `;
+                lista.appendChild(card);
+            });
+
+            // Tabla Profesor
+            const tabla = document.getElementById('tabla-prestamos');
+            tabla.innerHTML = '';
+            prestamosActivos.forEach((p, index) => {
+                tabla.innerHTML += `<tr>
+                    <td>${p.alumno}</td>
+                    <td>${p.grado}</td>
+                    <td>${p.itemNombre}</td>
+                    <td><button onclick="devolver(${index})">Recibir ✅</button></td>
+                </tr>`;
+            });
+        }
+
+        function abrirRegistro(id) {
+            idSeleccionado = id;
+            document.getElementById('seccion-registro').style.display = 'block';
+        }
+
+        function finalizarPrestamo() {
+            const nombre = document.getElementById('nombre-alumno').value;
+            const grado = document.getElementById('grado-alumno').value;
+            const item = inventario.find(i => i.id === idSeleccionado);
+
+            if (nombre && grado) {
+                item.disponible = false;
+                prestamosActivos.push({
+                    alumno: nombre,
+                    grado: grado,
+                    itemNombre: item.nombre,
+                    itemId: item.id
+                });
+
+                guardarDatos(); // <--- GUARDAMOS
+                document.getElementById('seccion-registro').style.display = 'none';
+                document.getElementById('nombre-alumno').value = "";
+                renderizarTodo();
+            }
+        }
+
+        function devolver(indice) {
+            const prestamo = prestamosActivos[indice];
+            const item = inventario.find(i => i.id === prestamo.itemId);
+            item.disponible = true;
+            prestamosActivos.splice(indice, 1);
+            
+            guardarDatos(); // <--- GUARDAMOS
+            renderizarTodo();
+        }
+
+        function cancelar() { document.getElementById('seccion-registro').style.display = 'none'; }
+
+        renderizarTodo();
+    </script>
+</body>
+</html>
